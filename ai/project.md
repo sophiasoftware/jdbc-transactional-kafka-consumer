@@ -21,6 +21,8 @@ De herbruikbare Spring Boot starter library. Bevat:
 - **`Properties`** — config prefix `jdbc-transactional-kafka-consumer`
 - **`AutoConfiguration`** — registreert alle beans
 
+De Spring Boot plugin wordt op alle subprojects toegepast. In `starter` staat `bootJar` daarom uit en krijgt de gewone `jar` expliciet een lege classifier; anders publiceert de plugin alleen een `-plain.jar` en kunnen Maven gebruikers de dependency niet resolven.
+
 ### `sample`
 
 Demo/test applicatie. Bevat:
