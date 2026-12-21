@@ -21,6 +21,8 @@ De herbruikbare Spring Boot starter library. Bevat:
 - **`Properties`** — config prefix `jdbc-transactional-kafka-consumer`
 - **`AutoConfiguration`** — registreert alle beans
 
+De Spring Boot plugin wordt op alle subprojects toegepast. In `starter` staat `bootJar` daarom uit en krijgt de gewone `jar` expliciet een lege classifier; anders publiceert de plugin alleen een `-plain.jar` en kunnen Maven gebruikers de dependency niet resolven.
+
 ### `sample`
 
 Demo/test applicatie. Bevat:
@@ -68,7 +70,7 @@ Het `@Around`-aspect in `Aspect.kt`:
 ## CI/CD & security (.github/workflows)
 
 - **`ci.yml`** — draait `./gradlew check` op pull requests
-- **`publish.yml`** — publiceert `starter` naar Maven Central bij een `v*`-tag
+- **`publish.yml`**: publiceert `starter` naar Maven Central bij een `v*`-tag en maakt daarna een GitHub Release met de GPG-signed artifacts (`.asc`, via `publishToMavenLocal`) en een CycloneDX SBOM (`*.cdx.json`, via `cyclonedxDirectBom`) voor de Scorecard "Signed-Releases" en "SBOM" checks. Alleen de `release` job heeft `contents: write`.
 - **`codeql.yml`** — CodeQL SAST-scan (java-kotlin) op push/PR naar `main` en wekelijks
 - **`scorecard.yml`** — OpenSSF Scorecard-analyse op push naar `main` en wekelijks, publiceert resultaten naar de publieke Scorecard API en als SARIF naar code scanning
 
