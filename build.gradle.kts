@@ -27,4 +27,12 @@ subprojects {
             exclude("**/*.gradle.kts")
         }
     }
+
+    configurations.matching { it.name.startsWith("ktlint") }.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin") {
+                useVersion(requested.version!!)
+            }
+        }
+    }
 }
