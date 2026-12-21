@@ -1,6 +1,6 @@
 plugins {
-    kotlin("jvm") version "2.4.10" apply false
-    kotlin("plugin.spring") version "2.4.10" apply false
+    kotlin("jvm") version "2.5.0" apply false
+    kotlin("plugin.spring") version "2.5.0" apply false
     id("org.springframework.boot") version "4.2.1" apply false
     id("io.spring.dependency-management") version "1.1.7" apply false
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1" apply false
@@ -25,6 +25,14 @@ subprojects {
         version.set("1.6.0")
         filter {
             exclude("**/*.gradle.kts")
+        }
+    }
+
+    configurations.matching { it.name.startsWith("ktlint") }.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin") {
+                useVersion(requested.version!!)
+            }
         }
     }
 }
