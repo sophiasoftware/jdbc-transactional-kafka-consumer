@@ -11,6 +11,7 @@ import org.aspectj.lang.reflect.MethodSignature
 import org.slf4j.MDC
 import org.springframework.core.KotlinDetector
 import org.springframework.kafka.support.Acknowledgment
+import org.springframework.transaction.UnexpectedRollbackException
 import org.springframework.transaction.support.TransactionTemplate
 
 private val logger = KotlinLogging.logger {}
@@ -36,37 +37,54 @@ class Aspect(
 
         MDC.put("jtkc-method", method.name)
         MDC.put("jtkc-group-id", groupId)
-        logger.info {
-            "Starting transactional kafka offsets logic for method ${method.name}, with acknowledgment: ${acknowledgment != null}, group id: $groupId"
-        }
-
-        val nextOffsets = extractNextOffsets(joinPoint = joinPoint)
-        logger.debug { "Next offsets for group $groupId: $nextOffsets" }
-
-        if (nextOffsets.isEmpty()) {
-            logger.warn { "No next offsets found, skipping" }
-            return joinPoint.proceed()
-        }
-
-        return transactionTemplate
-            .execute {
-                logger.info { "Opening transaction" }
-                logger.debug { "Executing join point" }
-                val result = joinPoint.proceed()
-
-                logger.debug { "Executed join point, saving offsets for group $groupId: $nextOffsets" }
-                repository.saveAll(groupId = groupId, offsets = nextOffsets)
-
-                logger.info { "Saved offsets, closing transaction and returning result" }
-                result
-            }.also {
-                acknowledgment
-                    ?.also { logger.info { "Sending offset acknowledgment for group $groupId" } }
-                    ?.acknowledge()
-            }.also {
-                MDC.remove("jtkc-method")
-                MDC.remove("jtkc-group-id")
+        try {
+            logger.info {
+                "Starting transactional kafka offsets logic for method ${method.name}, with acknowledgment: ${acknowledgment != null}, group id: $groupId"
             }
+
+            val nextOffsets = extractNextOffsets(joinPoint = joinPoint)
+            logger.debug { "Next offsets for group $groupId: $nextOffsets" }
+
+            if (nextOffsets.isEmpty()) {
+                logger.warn { "No next offsets found, skipping" }
+                return joinPoint.proceed()
+            }
+
+            return transactionTemplate
+                .execute {
+                    logger.info { "Opening transaction" }
+                    logger.debug { "Executing join point" }
+                    val result =
+                        try {
+                            joinPoint.proceed()
+                        } catch (exception: Throwable) {
+                            logger.warn {
+                                "Join point ${method.name} threw ${exception::class.qualifiedName}: " +
+                                    "${exception.message}, rolling back transaction"
+                            }
+                            throw exception
+                        }
+
+                    logger.debug { "Executed join point, saving offsets for group $groupId: $nextOffsets" }
+                    repository.saveAll(groupId = groupId, offsets = nextOffsets)
+
+                    logger.info { "Saved offsets, closing transaction and returning result" }
+                    result
+                }.also {
+                    acknowledgment
+                        ?.also { logger.info { "Sending offset acknowledgment for group $groupId" } }
+                        ?.acknowledge()
+                }
+        } catch (exception: UnexpectedRollbackException) {
+            logger.error(exception) {
+                "Transaction for method ${method.name} was rolled back because it was already marked " +
+                    "rollback-only; see preceding log entries for the exception that originally caused this"
+            }
+            throw exception
+        } finally {
+            MDC.remove("jtkc-method")
+            MDC.remove("jtkc-group-id")
+        }
     }
 
     private fun extractNextOffsets(joinPoint: ProceedingJoinPoint): Map<TopicPartition, Long> {
