@@ -112,3 +112,7 @@ jdbc-transactional-kafka-consumer:
 ```
 
 If you prefer to manage the schema yourself (e.g. via Flyway or Liquibase), set it to `none` (the default) and create the table using the DDL in [`SchemaInitializer.kt`](starter/src/main/kotlin/nl/sophiasoftware/jdbctransactionalkafkaconsumer/SchemaInitializer.kt).
+
+## Contributing
+
+Bug reports, feature requests and pull requests are welcome through [GitHub issues](https://github.com/sophiasoftware/jdbc-transactional-kafka-consumer/issues) and pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md) for the process, coding standards and test requirements, and [SECURITY.md](SECURITY.md) for reporting vulnerabilities privately.
