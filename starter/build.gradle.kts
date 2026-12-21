@@ -1,6 +1,9 @@
 plugins {
     id("com.vanniktech.maven.publish") version "0.37.0"
+    id("org.cyclonedx.bom") version "3.6.1"
 }
+
+val publishedArtifactId = "jdbc-transactional-kafka-consumer-spring-boot-starter"
 
 tasks.named<Test>("test") {
     useJUnitPlatform()
@@ -29,11 +32,22 @@ dependencies {
     testRuntimeOnly("org.postgresql:postgresql")
 }
 
+tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+    includeConfigs.set(listOf("runtimeClasspath"))
+    componentGroup.set("nl.sophiasoftware")
+    componentName.set(publishedArtifactId)
+    jsonOutput.set(
+        layout.buildDirectory.file(
+            "reports/cyclonedx-direct/$publishedArtifactId-$version.cdx.json",
+        ),
+    )
+}
+
 mavenPublishing {
     publishToMavenCentral()
     signAllPublications()
 
-    coordinates(groupId = "nl.sophiasoftware", artifactId = "jdbc-transactional-kafka-consumer-spring-boot-starter")
+    coordinates(groupId = "nl.sophiasoftware", artifactId = publishedArtifactId)
 
     pom {
         name.set("JDBC Transactional Kafka Consumer Spring Boot Starter")
